@@ -1,23 +1,38 @@
 # https://github.com/ggml-org/llama.cpp/releases
 
-# <empty> -> cpu
-# -vulkan
-# -rocm-7.2
-build_variant=""  # CHANGE THIS
+# build_variant: "" (cpu/base), "vulkan", "rocm-7.14", "openvino-2026.3.1", "sycl-fp16", "sycl-fp32"
+build_variant="vulkan"
 
-pkgname="llama.cpp-bin${build_variant}"
-pkgver=b8646
+# Auto-detect target architecture from build host
+case "$(uname -m)" in
+x86_64) build_arch="x64" ;;
+aarch64) build_arch="arm64" ;;
+s390x) build_arch="s390x" ;;
+*)
+  echo "Error: Unsupported architecture $(uname -m)"
+  exit 1
+  ;;
+esac
+
+pkgname="llama.cpp-bin${build_variant:+-${build_variant}}"
+pkgver=b10690
 pkgrel=1
-pkgdesc="LLM inference in C/C++ (precompiled Linux binaries - ${build_variant^^})"
-arch=("x86_64")
+pkgdesc="LLM inference in C/C++ (precompiled Linux binaries)${build_variant:+ (with ${build_variant} optimizations)}"
+arch=("x86_64" "aarch64" "s390x")
 url="https://github.com/ggml-org/llama.cpp"
 license=('MIT')
 provides=("llama.cpp-bin")
 conflicts=("llama.cpp" "llama.cpp-bin" "llama.cpp-git" "llama.cpp-vulkan")
 
-[[ ${build_variant} == "-vulkan" ]] && depends+=(vulkan-icd-loader)
+[[ ${build_variant} == "vulkan" ]] && depends+=(vulkan-icd-loader)
 
-source=("llama-${pkgver}-bin-ubuntu${build_variant}-x64.tar.gz::https://github.com/ggml-org/llama.cpp/releases/download/${pkgver}/llama-${pkgver}-bin-ubuntu${build_variant}-x64.tar.gz")
+# Construct asset name based on variant and detected architecture
+if [[ -z "$build_variant" ]]; then
+  asset_name="llama-${pkgver}-bin-ubuntu-${build_arch}.tar.gz"
+else
+  asset_name="llama-${pkgver}-bin-ubuntu-${build_variant}-${build_arch}.tar.gz"
+fi
+source=("${asset_name}::https://github.com/ggml-org/llama.cpp/releases/download/${pkgver}/${asset_name}")
 sha256sums=('SKIP')
 
 package() {
@@ -43,7 +58,7 @@ package() {
     basename="$(basename "$exe")"
     runtime_exe="${runtime_installdir}/${basename}"
 
-    cat > "${bindir}/${basename}" << EOF
+    cat >"${bindir}/${basename}" <<EOF
 #!/bin/bash
 export LD_LIBRARY_PATH="${runtime_installdir}\${LD_LIBRARY_PATH:+:\$LD_LIBRARY_PATH}"
 exec "${runtime_exe}" "\$@"
