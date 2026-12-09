@@ -23,6 +23,8 @@ url="https://github.com/ggml-org/llama.cpp"
 license=('MIT')
 provides=("llama.cpp-bin")
 conflicts=("llama.cpp" "llama.cpp-bin" "llama.cpp-git" "llama.cpp-vulkan")
+# Never build a debug package: these are prebuilt/release binaries without debug info.
+options=('!debug')
 
 [[ ${build_variant} == "vulkan" ]] && depends+=(vulkan-icd-loader)
 
