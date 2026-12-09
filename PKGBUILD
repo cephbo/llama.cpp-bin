@@ -14,8 +14,8 @@ s390x) build_arch="s390x" ;;
   ;;
 esac
 
-pkgname="llama.cpp-bin${build_variant:+-${build_variant}}"
-pkgver=b10690
+pkgname="llama.cpp-bin-local"
+pkgver=b13101
 pkgrel=1
 pkgdesc="LLM inference in C/C++ (precompiled Linux binaries)${build_variant:+ (with ${build_variant} optimizations)}"
 arch=("x86_64" "aarch64" "s390x")
